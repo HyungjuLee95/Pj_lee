@@ -6,7 +6,7 @@ py -3.11 -m venv .venv
 if errorlevel 1 goto :error
 
 call .venv\Scripts\activate.bat
-python -m pip install --no-index --find-links wheels -r backend\requirements.txt
+python -m pip install --no-index --find-links wheels -r backend\requirements-live.txt
 if errorlevel 1 goto :error
 
 if not exist .env copy .env.example .env >nul

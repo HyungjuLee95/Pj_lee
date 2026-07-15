@@ -1,10 +1,15 @@
 from datetime import datetime, timezone
 
-from app.services.demo_store import CHANNELS
+from app.core.config import settings
+from app.demo.fixtures import CHANNELS
 
 
 class MonitoringService:
     def summary(self) -> dict:
+        if not settings.demo_mode:
+            raise NotImplementedError(
+                "Connect the live monitoring aggregate repository in monitoring_service.py"
+            )
         counts = {"running": 0, "stopped": 0, "error": 0}
         for channel in CHANNELS:
             counts[channel["status"].lower()] += 1

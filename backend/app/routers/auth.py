@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, Form
+from fastapi import APIRouter, Depends, Form, HTTPException
 
 from app.core.security import create_access_token, current_user
 from app.schemas.auth import ChangePasswordRequest
+from app.repositories.user_repository import UserRepository
 
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
@@ -9,14 +10,14 @@ router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
 @router.post("/login")
 def login(username: str = Form(...), password: str = Form(...)) -> dict:
-    # Demo credentials are intentionally simple. Replace this block with the
-    # existing user repository when the internal database is connected.
-    role = "ADMIN" if username.lower() == "admin" else "USER"
+    user = UserRepository().authenticate(username, password)
+    if user is None:
+        raise HTTPException(status_code=401, detail="아이디 또는 비밀번호가 올바르지 않습니다")
     return {
-        "access_token": create_access_token(username, role),
+        "access_token": create_access_token(user.username, user.role),
         "token_type": "bearer",
-        "is_admin": role == "ADMIN",
-        "first_login": password == "0000",
+        "is_admin": user.role == "ADMIN",
+        "first_login": user.first_login,
     }
 
 
@@ -27,4 +28,6 @@ def me(user: dict = Depends(current_user)) -> dict:
 
 @router.post("/change-pw")
 def change_password(payload: ChangePasswordRequest, user: dict = Depends(current_user)) -> dict:
+    if not UserRepository().change_password(user["username"], payload.new_password):
+        raise HTTPException(status_code=404, detail="사용자를 찾을 수 없습니다")
     return {"detail": "변경 완료", "username": user["username"]}

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.core.config import settings
 from app.services.sap_base import SapBaseService
@@ -29,7 +29,10 @@ class SapAuditService(SapBaseService):
         rows = []
         for key in dict.fromkeys(message_keys):
             logs = client.service.getLogEntries(
-                messageKey=key, archive=False, maxResults=1000
+                messageKey=key,
+                archive=False,
+                maxResults=1000,
+                olderThan=datetime.now(timezone.utc) - timedelta(days=30),
             )
             rows.extend(self._normalize_logs(logs, message_id, sid))
         return rows

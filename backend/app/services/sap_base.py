@@ -26,8 +26,9 @@ class SapBaseService:
     def get_client(self, service_type: str, sid: str) -> Client:
         if settings.demo_mode:
             raise RuntimeError("SAP client is not used in demo mode")
-        if not settings.sap_po_base_url:
-            raise ConnectionError("SAP_PO_BASE_URL is not configured")
+        base_url = settings.sap_po_server_map.get(sid.upper(), settings.sap_po_base_url)
+        if not base_url:
+            raise ConnectionError(f"SAP PO host is not configured for SID {sid}")
         path = self.wsdl_paths[service_type]
-        wsdl = f"{settings.sap_po_base_url.rstrip('/')}:{settings.sap_po_port}{path}"
+        wsdl = f"{base_url.rstrip('/')}:{settings.sap_po_port}{path}"
         return Client(wsdl=wsdl, transport=Transport(session=self._set_session()))

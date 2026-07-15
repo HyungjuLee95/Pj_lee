@@ -1,10 +1,10 @@
 from datetime import datetime, timezone
 
+from app.repositories.workspace_repository import WorkspaceRepository
+
 
 class WorkspaceService:
     def update_event(self, workspace_id: int, transfer_date: datetime | None) -> dict:
-        return {
-            "id": workspace_id,
-            "status": "TRANSFERRED" if transfer_date else "READY",
-            "transfer_date": (transfer_date or datetime.now(timezone.utc)).isoformat(),
-        }
+        status = "TRANSFERRED" if transfer_date else "READY"
+        value = (transfer_date or datetime.now(timezone.utc)).isoformat()
+        return WorkspaceRepository().upsert_event(workspace_id, status, value)

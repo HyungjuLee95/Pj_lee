@@ -34,15 +34,25 @@ po-pulse/
 ├─ frontend/
 │  ├─ app/                      # 페이지 진입점, 메타데이터, 전역 CSS
 │  ├─ src/api/client.ts         # API Base URL 및 JSON 요청 공통 함수
-│  ├─ src/components/PoMonitor.tsx
+│  ├─ src/components/          # 조합, 공통 UI, 기능별 views
+│  ├─ src/config/              # 메뉴 정의
+│  ├─ src/data/                # 프론트 데모 fallback
+│  ├─ src/types/               # 화면/API 타입
 │  └─ public/                   # OG 이미지 등 정적 자산
 ├─ backend/
 │  ├─ app/main.py               # FastAPI 앱, CORS, 라우터 등록, health
 │  ├─ app/core/                 # 환경 설정, JWT
-│  ├─ app/routers/              # HTTP 계층
+│  ├─ app/routers/sap_po.py     # Channel, HRD, Audit 통합 라우터
+│  ├─ app/routers/              # Auth, Monitoring, Oracle, Workspace
 │  ├─ app/schemas/              # 입력 검증 모델
 │  ├─ app/services/             # 업무 로직과 외부 시스템 연결 경계
-│  ├─ app/jobs/                 # Oracle 동기화, DB 백업
+│  ├─ app/models/               # User, Oracle interface 모델
+│  ├─ app/repositories/         # SQLite persistence
+│  ├─ app/oracle_sync.py
+│  ├─ app/user_sync.py
+│  ├─ app/backup_scheduler.py
+│  ├─ app/scheduler.py
+│  ├─ app/demo/fixtures.py      # DEMO_MODE 전용 데이터
 │  └─ tests/                    # API 및 핵심 알고리즘 테스트
 ├─ docs/                        # 사내 LLM 인수인계 문서
 ├─ scripts/export-offline.ps1   # 내부망 반입 ZIP 생성
@@ -64,7 +74,7 @@ React 화면
 
 - 라우터는 파라미터 수신, 입력 검증, HTTP 응답 형식만 담당한다.
 - WSDL operation, SQL, 비밀번호 복호화, 외부 HTTP 호출은 `services/`에 둔다.
-- 예약 실행 로직은 `jobs/`에 둔다.
+- 예약 작업 함수는 원본 명세대로 `oracle_sync.py`, `backup_scheduler.py`에 두고 등록은 `scheduler.py`가 담당한다.
 - 사내 구현을 넣을 때 프론트가 사용하는 URL과 응답 키를 임의로 변경하지 않는다.
 - 외부 시스템 응답은 서비스에서 정규화한 뒤 프론트에 반환한다. Zeep 객체나 DB row를 그대로 노출하지 않는다.
 
@@ -86,7 +96,7 @@ React 화면
 
 | 영역 | 상태 | 현재 동작 | 내부망 후속 작업 |
 |---|---|---|---|
-| JWT 로그인 | 부분 | 토큰 발급, `/me`, 4자리 비밀번호 검증 | 기존 사용자 DB 인증·비밀번호 저장 연결 |
+| JWT 로그인 | 구현 | SQLite 사용자 인증, 토큰, `/me`, 비밀번호 저장 | 필요 시 사내 사용자 동기화 연결 |
 | 모니터 요약 | 데모 | 채널 수, 메시지, 오류, 지연시간 반환 | SAP/로컬 집계 DB 연결 |
 | 채널 Inventory | 부분 | 필터와 응답 계약, 데모 채널 반환 | 실제 CC WSDL operation 결과 정규화 |
 | 채널 상세 | 부분 | Directory XML 조회와 비밀번호 복호화 | 기본 채널 상세를 실제 SAP 응답으로 교체 |
@@ -96,9 +106,10 @@ React 화면
 | HRD 테스트 전송 | 부분 | 실모드 HTTP POST 경계 구현 | 실제 interface 파라미터와 XML 규격 확인 |
 | Audit | 부분 | 실모드 2단계 WSDL 호출 구조 구현 | 실제 Zeep 응답 구조·30일 조건·401 매핑 검증 |
 | Oracle 조회 | 데모 | 쉼표 구분 I/F ID 응답 | 실제 Oracle 조회 SQL 연결 |
-| Workspace event | 데모 | 요청 파싱과 상태 응답 | 기존 DB 업데이트/전송 로직 연결 |
-| Oracle 동기화 job | 골격 | 실행 시각 응답 | `IFS_DEF_INFO_TMP` 조회, 그룹화, Upsert |
-| DB 백업 job | 구현 | DB 복사, 3일 초과 파일 삭제 | 스케줄러 등록 및 실제 DB 파일명 확인 |
+| Workspace event | 구현 | SQLite Upsert와 상태 응답 | 필요 시 기존 전송 로직 연결 |
+| Oracle 동기화 job | 부분 | Oracle 조회, `req_seq` 그룹화, SQLite Upsert | 사내 컬럼·SQL 검증 |
+| 사용자 동기화 job | 부분 | 정규화 사용자 SQLite Upsert | 사내 사용자 source adapter 연결 |
+| DB 백업 job | 구현 | 설정 DB 복사, 3일 초과 삭제, scheduler 등록 | 운영 활성화 시간 검증 |
 
 ## 6. 외부 시스템별 연결 경계
 
@@ -106,7 +117,7 @@ React 화면
 
 - 공통 클래스: `backend/app/services/sap_base.py`
 - 인증: `SAP_PO_USER`, `SAP_PO_PASSWORD`
-- 주소 조립: `{SAP_PO_BASE_URL}:{SAP_PO_PORT}{wsdl_path}`
+- 주소 조립: SID별 `SAP_PO_SERVER_MAP_JSON`, 없으면 `SAP_PO_BASE_URL` 사용
 - SSL: 현재 `verify=False`
 - 등록된 서비스 타입: `BS`, `CC`, `MONITOR`
 - 사내 후속 작업: 실제 PO 릴리스의 WSDL path와 operation명을 확인한다.
@@ -164,4 +175,3 @@ docs/README.md부터 순서대로 읽고 작업해라.
 작업 전 API_REFERENCE.md의 현재 구현 상태와 TODO를 확인해라.
 완료 후 DEMO_MODE=true 테스트와 DEMO_MODE=false 연결 실패 처리를 모두 검증해라.
 ```
-

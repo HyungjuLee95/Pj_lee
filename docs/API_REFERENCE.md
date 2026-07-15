@@ -19,13 +19,13 @@
 | GET | `/api/auth/me` | `auth.py` | JWT helper | 구현 |
 | POST | `/api/auth/change-pw` | `auth.py` | JWT helper | 부분 |
 | GET | `/api/monitor/summary` | `monitoring.py` | `MonitoringService` | 데모 |
-| GET | `/api/sap-po/channels/inventory` | `channels.py` | `SapChannelService` | 부분 |
-| GET | `/api/sap-po/channels/detail` | `channels.py` | `SapChannelService` | 부분 |
-| POST | `/api/sap-po/channels/control` | `channels.py` | `SapChannelService` | 데모 |
-| GET | `/api/sap-po/hrd-interfaces` | `hrd.py` | `SapHrdService` | 부분 |
-| GET | `/api/sap-po/hrd-interfaces/excel` | `hrd.py` | HRD + Excel services | 구현/부분 |
-| POST | `/api/sap-po/send-test-message` | `hrd.py` | `SapHrdTestService` | 부분 |
-| GET | `/api/sap-po/audit-logs` | `audit.py` | `SapAuditService` | 부분 |
+| GET | `/api/sap-po/channels/inventory` | `sap_po.py` | `SapChannelService` | 부분 |
+| GET | `/api/sap-po/channels/detail` | `sap_po.py` | `SapChannelService` | 부분 |
+| POST | `/api/sap-po/channels/control` | `sap_po.py` | `SapChannelService` | 데모/실연동 경계 |
+| GET | `/api/sap-po/hrd-interfaces` | `sap_po.py` | `SapHrdService` | 부분 |
+| GET | `/api/sap-po/hrd-interfaces/excel` | `sap_po.py` | HRD + Excel services | 구현/부분 |
+| POST | `/api/sap-po/send-test-message` | `sap_po.py` | `SapHrdTestService` | 부분 |
+| GET | `/api/sap-po/audit-logs` | `sap_po.py` | `SapAuditService` | 부분 |
 | GET | `/api/oracle/interfaces` | `oracle.py` | `OracleService` | 데모 |
 | PUT | `/api/workspaces/{workspace_id}/event` | `workspaces.py` | `WorkspaceService` | 데모 |
 
@@ -72,7 +72,9 @@ Content-Type: `application/x-www-form-urlencoded`
 
 - `username`이 대소문자 무시 `admin`이면 `ADMIN`, 아니면 `USER`이다.
 - `password == "0000"`이면 `first_login=true`이다.
-- 실제 사용자 DB 검증은 아직 연결되지 않았다.
+- SQLite `users` 테이블에서 PBKDF2-SHA256 hash를 검증한다.
+- 최초 DB 생성 시 내부망 인수 테스트용 `admin / 0000` 계정을 만든다.
+- `user_sync.py`는 사내 사용자 원본을 정규화해 role/active를 Upsert하는 연결 경계다.
 
 ### `GET /api/auth/me`
 
@@ -102,7 +104,7 @@ Body:
 |---|---|---|
 | `new_password` | string | 숫자 정확히 4자리, 정규식 `^\d{4}$` |
 
-현재는 검증 후 `{"detail":"변경 완료","username":"..."}`를 반환하며 DB에는 저장하지 않는다.
+검증 후 PBKDF2-SHA256 hash를 SQLite에 저장하고 `first_login=0`으로 변경한다.
 
 ## 5. Monitoring
 
@@ -123,7 +125,7 @@ Body:
 | `average_latency_ms` | integer | 평균 응답시간(ms) |
 | `last_updated` | ISO datetime | UTC 집계 시각 |
 
-현재는 `demo_store.CHANNELS`와 고정 집계값을 사용한다.
+데모 모드에서는 `app/demo/fixtures.py`와 고정 집계값을 사용한다. 실모드에는 데모 fallback을 하지 않는다.
 
 ## 6. SAP PO Channel
 
@@ -342,7 +344,7 @@ Body 예시:
 }
 ```
 
-`transfer_date`가 없으면 현재 시각을 넣고 상태는 `READY`이다. 실제 DB 변경은 아직 연결되지 않았다.
+`transfer_date`가 없으면 현재 시각을 넣고 상태는 `READY`이다. 결과는 SQLite `workspace_events`에 Upsert된다.
 
 ## 11. API 변경 체크리스트
 
@@ -353,4 +355,3 @@ Body 예시:
 - 쓰기 요청 실패 시 화면이 성공으로 오인하지 않는가?
 - 보호 API에 Bearer JWT와 역할 검사를 적용했는가?
 - FastAPI `/docs`의 schema와 이 문서를 함께 갱신했는가?
-

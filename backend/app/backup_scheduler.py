@@ -5,10 +5,11 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from app.core.config import settings
+from app.database import database_path
 
 
-def backup_database(source: str = "po_pulse.db") -> Path | None:
-    source_path = Path(source)
+def backup_database(source: str | None = None) -> Path | None:
+    source_path = Path(source).resolve() if source else database_path()
     if not source_path.exists():
         return None
     backup_dir = Path(settings.backup_dir)

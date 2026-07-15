@@ -61,10 +61,16 @@ Windows Firewall에서 다른 PC의 접속이 필요하면 3000, 8000 포트를 
 | `NEXT_PUBLIC_API_BASE_URL` | Backend가 다른 host일 때 | `http://10.0.0.20:8000` | N |
 | `DEMO_MODE` | 항상 | `true` 또는 `false` | N |
 | `SECRET_KEY` | live 필수 | 32 byte 이상 랜덤값 권장 | Y |
+| `ALGORITHM` | 항상 | 기본 `HS256` | N |
 | `DATABASE_URL` | 로컬 DB 사용 시 | `sqlite:///./po_pulse.db` | 경우에 따라 |
 | `BACKUP_DIR` | 백업 사용 시 | `./DB_backup` | N |
+| `ENABLE_SCHEDULER` | 예약 작업 사용 시 | 기본 `false` | N |
+| `ORACLE_SYNC_MINUTES` | Oracle 동기화 | 기본 `60` | N |
+| `USER_SYNC_MINUTES` | 사용자 동기화 | 기본 `60` | N |
+| `BACKUP_HOUR` | DB 백업 | 0~23, 기본 `0` | N |
 | `CORS_ORIGINS_RAW` | live 필수 | 쉼표 구분 Frontend origin | N |
 | `SAP_PO_BASE_URL` | SAP 실연동 | protocol과 host, port 제외 권장 | N |
+| `SAP_PO_SERVER_MAP_JSON` | SID별 host가 다를 때 | `{"PMP":"http://host"}` | N |
 | `SAP_PO_PORT` | SAP 실연동 | 기본 `50000` | N |
 | `SAP_PO_USER` | SAP 실연동 | SAP 계정 | Y |
 | `SAP_PO_PASSWORD` | SAP 실연동 | SAP 비밀번호 | Y |
@@ -164,4 +170,3 @@ Windows Firewall에서 다른 PC의 접속이 필요하면 3000, 8000 포트를 
 - `server` 입력값으로 임의 외부 URL을 허용하지 않는다.
 - SAP/DB 원문 예외 전체를 프론트 응답에 노출하지 않는다.
 - 원본 UI를 삭제하거나 전면 재작성하기 전에 사용자 승인을 받는다.
-

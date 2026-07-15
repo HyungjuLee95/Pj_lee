@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 
 from app.core.config import settings
-from app.services.demo_store import HANA_SCHEDULES, HRD_RAW
+from app.demo.fixtures import HANA_SCHEDULES, HRD_RAW
 from app.services.sap_base import SapBaseService
 
 
@@ -28,17 +28,14 @@ class SapHrdService(SapBaseService):
         table_names: list[str],
         search_ifid: str | None,
     ) -> list[dict]:
-        if not settings.demo_mode:
-            # 1st PO lookup: JDBC4_Receiver_DIST_HRD* channels.
-            # 2nd PO lookup: Read() -> queryStatement / distByChannelInfos.
-            self.get_client("CC", sid)
+        source_rows = HRD_RAW if settings.demo_mode else self._load_live_rows(sid)
 
         requested_companies = set(company_codes)
         requested_tables = {value.upper() for value in table_names}
         search = (search_ifid or "").lower()
         rows = []
 
-        for raw in HRD_RAW:
+        for raw in source_rows:
             table_name, companies = self.parse_query_statement(raw["query_statement"])
             child_ids = [item["if_id"] for item in raw["dist_detail"]]
             searchable = " ".join([raw["if_id"], raw["dist_if_id"], *child_ids]).lower()
@@ -55,7 +52,7 @@ class SapHrdService(SapBaseService):
                     "if_id": raw["if_id"],
                     "dist_if_id": raw["dist_if_id"],
                     "table_name": table_name,
-                    "batch_tm": HANA_SCHEDULES.get(sender_name),
+                    "batch_tm": self._schedule_for(sender_name),
                     "company_cd": companies,
                     "dist_cnt": len(raw["dist_detail"]),
                     "dist_detail": raw["dist_detail"],
@@ -64,3 +61,16 @@ class SapHrdService(SapBaseService):
                 }
             )
         return rows
+
+    def _schedule_for(self, sender_name: str) -> str | None:
+        if settings.demo_mode:
+            return HANA_SCHEDULES.get(sender_name)
+        raise NotImplementedError(
+            "Connect the HANA schedule query in SapHrdService._schedule_for()"
+        )
+
+    def _load_live_rows(self, sid: str) -> list[dict]:
+        self.get_client("CC", sid)
+        raise NotImplementedError(
+            "Connect JDBC4_Receiver_DIST_HRD* lookup and Read() normalization in sap_hrd_service.py"
+        )

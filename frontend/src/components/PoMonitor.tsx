@@ -1,88 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { apiUrl, fetchJson } from "../api/client";
-
-type View =
-  | "overview"
-  | "channels"
-  | "control"
-  | "hrd"
-  | "messages"
-  | "audit"
-  | "oracle"
-  | "workspace"
-  | "settings";
-
-type Channel = {
-  id: number;
-  component: string;
-  channel: string;
-  system: string;
-  direction: "Sender" | "Receiver";
-  status: "Running" | "Stopped" | "Error";
-  latency: string;
-  updated: string;
-};
-
-const navGroups: { label: string; items: { id: View; label: string; icon: string; badge?: string }[] }[] = [
-  { label: "MONITOR", items: [{ id: "overview", label: "통합 현황", icon: "⌁" }] },
-  {
-    label: "SAP PO",
-    items: [
-      { id: "channels", label: "채널 모니터", icon: "◫", badge: "24" },
-      { id: "control", label: "채널 제어", icon: "↯" },
-      { id: "messages", label: "메시지 추적", icon: "⇄", badge: "3" },
-    ],
-  },
-  {
-    label: "INTERFACE",
-    items: [
-      { id: "hrd", label: "HRD 인터페이스", icon: "⌗" },
-      { id: "audit", label: "Audit 로그", icon: "≡" },
-      { id: "oracle", label: "Oracle 동기화", icon: "◉" },
-    ],
-  },
-  {
-    label: "MANAGEMENT",
-    items: [
-      { id: "workspace", label: "워크스페이스", icon: "□" },
-      { id: "settings", label: "연결 설정", icon: "⚙" },
-    ],
-  },
-];
-
-const initialChannels: Channel[] = [
-  { id: 1, component: "H00164_P", channel: "JDBC_Sender_DIST_HRD00409", system: "PMP", direction: "Sender", status: "Running", latency: "42ms", updated: "방금 전" },
-  { id: 2, component: "H00164_P", channel: "REST_Receiver_EMPLOYEE_SYNC", system: "PMP", direction: "Receiver", status: "Running", latency: "61ms", updated: "12초 전" },
-  { id: 3, component: "H00218_Q", channel: "SOAP_Sender_ORACLE_IFS", system: "POQ", direction: "Sender", status: "Error", latency: "—", updated: "2분 전" },
-  { id: 4, component: "H00164_P", channel: "FILE_Receiver_HRD_BATCH", system: "PMP", direction: "Receiver", status: "Stopped", latency: "—", updated: "18분 전" },
-  { id: 5, component: "H00302_P", channel: "JDBC_Receiver_WORKSPACE", system: "PMP", direction: "Receiver", status: "Running", latency: "87ms", updated: "1분 전" },
-];
-
-const activity = [
-  { tone: "green", title: "HRD 배치 처리 완료", meta: "HRD00409 · 1,284건 · 20:41:12" },
-  { tone: "red", title: "SOAP 채널 연결 실패", meta: "SOAP_Sender_ORACLE_IFS · 재시도 3/5" },
-  { tone: "blue", title: "Oracle 동기화 완료", meta: "IFS_DEF_INFO_TMP · 20:38:04" },
-  { tone: "amber", title: "채널 수동 중지", meta: "FILE_Receiver_HRD_BATCH · admin" },
-];
-
-function StatusPill({ status }: { status: Channel["status"] }) {
-  const labels = { Running: "정상", Stopped: "중지", Error: "오류" };
-  return <span className={`status-pill ${status.toLowerCase()}`}><i />{labels[status]}</span>;
-}
-
-function MetricCard({ label, value, delta, tone, bars }: { label: string; value: string; delta: string; tone: string; bars: number[] }) {
-  return (
-    <article className="metric-card">
-      <div className="metric-head"><span>{label}</span><button aria-label={`${label} 자세히`}>•••</button></div>
-      <div className="metric-body"><strong>{value}</strong><span className={`metric-delta ${tone}`}>{delta}</span></div>
-      <div className={`mini-bars ${tone}`} aria-hidden="true">
-        {bars.map((height, index) => <i key={index} style={{ height: `${height}%` }} />)}
-      </div>
-    </article>
-  );
-}
+import { fetchJson } from "../api/client";
+import { MetricCard } from "./common/MetricCard";
+import { StatusPill } from "./common/StatusPill";
+import { FeatureView } from "./views/FeatureView";
+import { HrdView } from "./views/HrdView";
+import { navGroups } from "../config/navigation";
+import { activity, initialChannels } from "../data/demoData";
+import type { Channel, View } from "../types/monitor";
 
 export function PoMonitor() {
   const [view, setView] = useState<View>("overview");
@@ -237,89 +163,5 @@ export function PoMonitor() {
         </div>
       </section>
     </main>
-  );
-}
-
-type HrdRow = {
-  if_id: string;
-  dist_if_id: string;
-  table_name: string;
-  batch_tm: string | null;
-  company_cd: string[];
-  dist_cnt: number;
-  match_type: string;
-  sid: string;
-};
-
-const fallbackHrdRows: HrdRow[] = [
-  { if_id: "HRD00409", dist_if_id: "JDBC4_Receiver_DIST_HRD00409", table_name: "MDM_IF_FA", batch_tm: "02:00", company_cd: ["1000", "2000", "3000"], dist_cnt: 2, match_type: "EXTERNAL", sid: "PMP" },
-  { if_id: "HRD00510", dist_if_id: "JDBC4_Receiver_DIST_HRD00510", table_name: "EMPLOYEE_IF", batch_tm: "03:30", company_cd: ["1000"], dist_cnt: 1, match_type: "INTERNAL", sid: "PMP" },
-];
-
-function HrdView({ setNotice }: { setNotice: (value: string) => void }) {
-  const [rows, setRows] = useState(fallbackHrdRows);
-  const [search, setSearch] = useState("");
-  const [companies, setCompanies] = useState("");
-  const [table, setTable] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const queryString = () => {
-    const params = new URLSearchParams({ sid: "PMP" });
-    if (search) params.set("search_ifid", search);
-    companies.split(",").map((value) => value.trim()).filter(Boolean).forEach((value) => params.append("company_codes", value));
-    if (table) params.append("table_names", table.trim());
-    return params.toString();
-  };
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      const result = await fetchJson<{ data: HrdRow[] }>(`/api/sap-po/hrd-interfaces?${queryString()}`);
-      setRows(result.data);
-      setNotice(`HRD 인터페이스 ${result.data.length}건을 조회했습니다.`);
-    } catch {
-      const filtered = fallbackHrdRows.filter((row) => (!search || `${row.if_id} ${row.dist_if_id}`.toLowerCase().includes(search.toLowerCase())) && (!table || row.table_name.toLowerCase() === table.toLowerCase()));
-      setRows(filtered);
-      setNotice("API 연결이 없어 데모 데이터에서 조회했습니다.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const sendTest = async (row: HrdRow) => {
-    try {
-      await fetchJson("/api/sap-po/send-test-message", { method: "POST", body: JSON.stringify({ if_id: row.if_id, server: "http://sap-po.internal", sid: row.sid }) });
-      setNotice(`${row.if_id} 테스트 메시지를 전송했습니다.`);
-    } catch {
-      setNotice(`${row.if_id} 테스트 전송을 데모로 완료했습니다.`);
-    }
-  };
-
-  return (
-    <section className="workspace-view">
-      <div className="view-head"><div><span className="eyebrow">HRD INTERFACE CATALOG</span><h2>HRD 인터페이스</h2><p>SAP PO SQL 파싱, 법인코드 Set 비교, HANA 스케줄을 결합해 조회합니다.</p></div><div className="view-actions"><a className="secondary link-button" href={apiUrl(`/api/sap-po/hrd-interfaces/excel?${queryString()}`)}>↓ 엑셀 다운로드</a><button className="primary" onClick={load}>{loading ? "조회 중…" : "⌕ 조회"}</button></div></div>
-      <div className="hrd-filters"><label><span>I/F ID</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="HRD00409" /></label><label><span>법인코드</span><input value={companies} onChange={(event) => setCompanies(event.target.value)} placeholder="1000,2000,3000" /></label><label><span>테이블명</span><input value={table} onChange={(event) => setTable(event.target.value)} placeholder="MDM_IF_FA" /></label></div>
-      <div className="data-table"><table><thead><tr><th>I/F ID</th><th>DIST 채널</th><th>테이블</th><th>법인코드</th><th>배치</th><th>하위 I/F</th><th>구분</th><th /></tr></thead><tbody>{rows.map((row) => <tr key={row.if_id}><td><b>{row.if_id}</b></td><td>{row.dist_if_id}</td><td><span className="sid-tag">{row.table_name}</span></td><td>{row.company_cd.join(", ")}</td><td>{row.batch_tm ?? "—"}</td><td>{row.dist_cnt}</td><td>{row.match_type}</td><td><button className="secondary" onClick={() => sendTest(row)}>테스트 전송</button></td></tr>)}</tbody></table></div>
-      <div className="selection-bar"><span><b>{rows.length}</b>개 인터페이스</span><p>SAP PO → SQL 필터 → HANA 스케줄 순서로 결합됩니다.</p></div>
-    </section>
-  );
-}
-
-function FeatureView({ view, setNotice }: { view: Exclude<View, "overview" | "channels" | "control">; setNotice: (value: string) => void }) {
-  const content = {
-    hrd: { eyebrow: "INTERFACE CATALOG", title: "HRD 인터페이스", copy: "법인코드·테이블명·I/F ID로 HRD 인터페이스를 조회하고 엑셀로 내보냅니다.", primary: "엑셀 다운로드", stats: [["등록 I/F", "128"], ["활성", "121"], ["배치 예정", "18"]] },
-    messages: { eyebrow: "MESSAGE TRACKING", title: "메시지 추적", copy: "메시지 ID와 채널을 기준으로 처리 흐름과 재시도 이력을 확인합니다.", primary: "테스트 메시지 전송", stats: [["오늘 처리", "18,429"], ["성공률", "99.85%"], ["재처리 대기", "3"]] },
-    audit: { eyebrow: "OBSERVABILITY", title: "Audit 로그", copy: "SAP PO messageKey를 기반으로 상세 처리 상태와 원문 로그를 추적합니다.", primary: "로그 조회", stats: [["최근 1시간", "4,812"], ["경고", "16"], ["인증 오류", "0"]] },
-    oracle: { eyebrow: "DATA PIPELINE", title: "Oracle 동기화", copy: "IFS_DEF_INFO_TMP 동기화 상태와 SQLite 반영 결과를 확인합니다.", primary: "지금 동기화", stats: [["마지막 동기화", "20:38"], ["반영 레코드", "1,926"], ["다음 실행", "21:38"]] },
-    workspace: { eyebrow: "WORKSPACE", title: "프로젝트 워크스페이스", copy: "인터페이스 프로젝트의 전송 상태와 담당자별 작업을 관리합니다.", primary: "워크스페이스 생성", stats: [["진행 중", "12"], ["검토 대기", "4"], ["완료", "86"]] },
-    settings: { eyebrow: "CONNECTIONS", title: "연결 설정", copy: "SAP PO, Directory Service, Oracle, HANA 연결 상태와 환경 설정을 점검합니다.", primary: "연결 테스트", stats: [["SAP PO", "정상"], ["Oracle", "정상"], ["HANA", "정상"]] },
-  }[view];
-
-  return (
-    <section className="workspace-view feature-view">
-      <div className="view-head"><div><span className="eyebrow">{content.eyebrow}</span><h2>{content.title}</h2><p>{content.copy}</p></div><button className="primary" onClick={() => setNotice(`${content.primary} 작업을 요청했습니다.`)}>＋ {content.primary}</button></div>
-      <div className="feature-stats">{content.stats.map(([label, value]) => <article key={label}><span>{label}</span><strong>{value}</strong><small>정상 범위</small></article>)}</div>
-      <div className="feature-grid"><article className="panel"><div className="panel-head"><div><p>RECENT RECORDS</p><h2>최근 처리 내역</h2></div><button>전체 보기 →</button></div><div className="record-list">{["HRD00409", "ORACLE_IFS_028", "WORKSPACE_1842", "EMPLOYEE_SYNC"].map((name, index) => <div key={name}><span className="record-icon">{index + 1}</span><div><b>{name}</b><small>{index % 2 ? "PMP · Receiver" : "POQ · Sender"}</small></div><StatusPill status={index === 1 ? "Error" : "Running"} /><em>{index + 2}분 전</em></div>)}</div></article><article className="panel quick-panel"><p>QUICK ACTION</p><h2>빠른 작업</h2><button onClick={() => setNotice("연결 상태를 점검했습니다.")}><span>⌁</span><div><b>연결 상태 점검</b><small>모든 외부 시스템 Ping</small></div>→</button><button onClick={() => setNotice("운영 리포트를 생성했습니다.")}><span>≡</span><div><b>운영 리포트</b><small>오늘의 처리 결과 요약</small></div>→</button><button onClick={() => setNotice("최근 오류만 필터링했습니다.")}><span>!</span><div><b>오류만 모아보기</b><small>최근 24시간 기준</small></div>→</button></article></div>
-    </section>
   );
 }

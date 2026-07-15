@@ -52,7 +52,7 @@ if (-not $SkipPythonWheels) {
     Write-Host "[4/5] Download Python 3.11 wheels"
     $wheels = Join-Path $stage "wheels"
     New-Item -ItemType Directory -Path $wheels -Force | Out-Null
-    & py -3.11 -m pip download -r (Join-Path $root "backend\requirements.txt") -d $wheels
+    & py -3.11 -m pip download -r (Join-Path $root "backend\requirements-live.txt") -d $wheels
     if ($LASTEXITCODE -ne 0) { throw "Python wheel download failed" }
 } else {
     Write-Host "[4/5] Python wheels skipped"

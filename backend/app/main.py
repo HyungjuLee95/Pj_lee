@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -8,13 +9,29 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.routers import audit, auth, channels, hrd, monitoring, oracle, workspaces
+from app.database import init_database
+from app.routers import auth, monitoring, oracle, sap_po, workspaces
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_database()
+    scheduler = None
+    if settings.enable_scheduler:
+        from app.scheduler import build_scheduler
+
+        scheduler = build_scheduler()
+        scheduler.start()
+    yield
+    if scheduler:
+        scheduler.shutdown(wait=False)
 
 
 app = FastAPI(
     title="PO Pulse API",
     version="6.0.0",
     description="SAP PO monitoring, channel control, HRD, Audit and sync API",
+    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -26,9 +43,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(monitoring.router)
-app.include_router(channels.router)
-app.include_router(hrd.router)
-app.include_router(audit.router)
+app.include_router(sap_po.router)
 app.include_router(oracle.router)
 app.include_router(workspaces.router)
 

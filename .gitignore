@@ -47,3 +47,4 @@ next-env.d.ts
 /backend/.deps/
 **/__pycache__/
 /.pytest_cache/
+*.db

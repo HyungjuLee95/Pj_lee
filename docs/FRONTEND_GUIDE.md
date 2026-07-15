@@ -34,7 +34,12 @@
 | `frontend/app/page.tsx` | `PoMonitor` 진입 |
 | `frontend/app/layout.tsx` | 한국어 문서, SEO/OG metadata |
 | `frontend/app/globals.css` | 전체 디자인 시스템과 반응형 규칙 |
-| `frontend/src/components/PoMonitor.tsx` | 메뉴, 화면 상태, 대시보드, 채널, HRD |
+| `frontend/src/components/PoMonitor.tsx` | 화면 조합, 대시보드·채널 상태 |
+| `frontend/src/components/common/` | MetricCard, StatusPill |
+| `frontend/src/components/views/` | HRD 및 기능 화면 |
+| `frontend/src/config/navigation.ts` | 메뉴 그룹과 View ID |
+| `frontend/src/data/demoData.ts` | API 장애 시 fallback 데이터 |
+| `frontend/src/types/monitor.ts` | 공통 화면 타입 |
 | `frontend/src/api/client.ts` | API 주소 결정, JSON fetch |
 | `frontend/vite.config.ts` | 개발 중 `/api`, `/health`를 8000 포트로 proxy |
 
@@ -153,7 +158,7 @@ Login form
 - 표는 `data-table` wrapper로 감싸 가로 overflow를 보장한다.
 - 중요한 조작은 파란 `primary`, 보조 조작은 흰색 `secondary`를 사용한다.
 - 백엔드 필드명을 화면 곳곳에서 직접 변환하지 말고 API adapter 또는 전용 mapper를 둔다.
-- `PoMonitor.tsx`가 더 커지면 `views/`, `components/`, `types/`로 분리하되 화면 결과는 바꾸지 않는다.
+- 새 기능은 `components/views/`에 추가하고 공통 타입·데이터·메뉴 파일을 분리한 현재 구조를 유지한다.
 
 ## 9. 프론트 TODO
 
@@ -167,4 +172,3 @@ Login form
 - 자동 새로고침 interval과 cleanup
 - 쓰기 작업의 실제 실패 rollback
 - 접근성: focus-visible, table caption, live notice 개선
-

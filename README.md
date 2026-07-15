@@ -22,10 +22,13 @@ po-pulse/
 ├─ backend/
 │  ├─ app/main.py
 │  ├─ app/core/             # 환경 설정, JWT
-│  ├─ app/routers/          # Auth, Channel, HRD, Audit, Oracle, Workspace
+│  ├─ app/routers/          # auth, sap_po, monitoring, oracle, workspaces
 │  ├─ app/schemas/          # Request 모델
 │  ├─ app/services/         # SAP PO/Directory/HRD/Audit 서비스 계층
-│  ├─ app/jobs/             # Oracle 동기화, DB 백업
+│  ├─ app/repositories/     # 사용자, Oracle I/F, Workspace SQLite 계층
+│  ├─ app/oracle_sync.py    # Oracle 동기화와 SQLite Upsert
+│  ├─ app/backup_scheduler.py
+│  ├─ app/scheduler.py
 │  ├─ tests/
 │  └─ requirements.txt
 ├─ scripts/export-offline.ps1
@@ -111,6 +114,7 @@ Windows와 Python 3.11.7의 비트 수가 외부망과 내부망에서 같아야
 내부망에서 개발자나 사내 LLM이 이어서 구현할 때는 [docs/README.md](./docs/README.md)부터 읽습니다.
 
 - 전체 설계와 현재 구현 상태: `docs/LLM_HANDOFF.md`
+- 실제 파일 트리와 원본 구조 대응: `docs/PROJECT_STRUCTURE.md`
 - API별 파라미터와 응답 계약: `docs/API_REFERENCE.md`
 - 프론트 메뉴·API 연결·디자인 유지 규칙: `docs/FRONTEND_GUIDE.md`
 - 내부망 반입·설정·운영 체크리스트: `docs/INTERNAL_NETWORK_RUNBOOK.md`

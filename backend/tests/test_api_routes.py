@@ -1,12 +1,16 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 
 
-client = TestClient(app)
+@pytest.fixture
+def client():
+    with TestClient(app) as value:
+        yield value
 
 
-def test_health_and_monitoring_routes() -> None:
+def test_health_and_monitoring_routes(client: TestClient) -> None:
     health = client.get("/health")
     assert health.status_code == 200
     assert health.json()["status"] == "ok"
@@ -16,7 +20,7 @@ def test_health_and_monitoring_routes() -> None:
     assert summary.json()["data"]["channels"]["total"] > 0
 
 
-def test_login_and_authenticated_profile() -> None:
+def test_login_and_authenticated_profile(client: TestClient) -> None:
     login = client.post(
         "/api/auth/login",
         data={"username": "admin", "password": "0000"},
@@ -32,7 +36,7 @@ def test_login_and_authenticated_profile() -> None:
     assert profile.json()["role"] == "ADMIN"
 
 
-def test_hrd_search_excel_and_workspace_routes() -> None:
+def test_hrd_search_excel_and_workspace_routes(client: TestClient) -> None:
     params = [
         ("sid", "PMP"),
         ("company_codes", "1000"),
