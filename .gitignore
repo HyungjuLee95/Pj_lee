@@ -38,8 +38,9 @@ yarn-error.log*
 
 # typescript
 next-env.d.ts
-/dist/
-/.wrangler/
+**/dist/
+**/.vinext/
+**/.wrangler/
 /outputs/
 /work/
 /release/
