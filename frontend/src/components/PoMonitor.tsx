@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { apiUrl, fetchJson } from "../api/client";
 
 type View =
   | "overview"
@@ -91,6 +92,22 @@ export function PoMonitor() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [updatedAt, setUpdatedAt] = useState("20:44:08");
   const [notice, setNotice] = useState("모든 시스템이 연결되어 있습니다.");
+  const [metrics, setMetrics] = useState({ total: 248, running: 242, messages: 18_429, errors: 27, latency: 124 });
+
+  useEffect(() => {
+    Promise.all([
+      fetchJson<{ data: { channels: { total: number; running: number }; messages_today: number; error_messages: number; average_latency_ms: number } }>("/api/monitor/summary"),
+      fetchJson<{ data: Array<{ id: number; component_id: string; channel_id: string; sid: string; direction: "Sender" | "Receiver"; status: Channel["status"]; latency_ms: number | null }> }>("/api/sap-po/channels/inventory"),
+    ]).then(([summary, inventory]) => {
+      setMetrics({ total: summary.data.channels.total, running: summary.data.channels.running, messages: summary.data.messages_today, errors: summary.data.error_messages, latency: summary.data.average_latency_ms });
+      if (inventory.data.length) {
+        setChannels(inventory.data.map((item) => ({ id: item.id, component: item.component_id, channel: item.channel_id, system: item.sid, direction: item.direction, status: item.status, latency: item.latency_ms == null ? "—" : `${item.latency_ms}ms`, updated: "방금 전" })));
+      }
+      setNotice("백엔드 API와 동기화되었습니다.");
+    }).catch(() => {
+      setNotice("데모 데이터로 실행 중입니다. 내부 API 연결 시 자동 동기화됩니다.");
+    });
+  }, []);
 
   const filteredChannels = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -100,13 +117,23 @@ export function PoMonitor() {
     );
   }, [channels, query]);
 
-  const setChannelState = (status: Channel["status"]) => {
+  const setChannelState = async (status: Channel["status"]) => {
     if (!selected.length) {
       setNotice("먼저 제어할 채널을 선택해 주세요.");
       return;
     }
+    const targets = channels.filter((channel) => selected.includes(channel.id));
+    const bySid = Object.groupBy(targets, (channel) => channel.system);
+    try {
+      await Promise.all(Object.entries(bySid).map(([sid, items]) => fetchJson("/api/sap-po/channels/control", {
+        method: "POST",
+        body: JSON.stringify({ sid, action: status === "Running" ? "START" : "STOP", channels: (items ?? []).map((item) => ({ component_id: item.component, channel_id: item.channel })) }),
+      })));
+      setNotice(`${selected.length}개 채널을 ${status === "Running" ? "시작" : "중지"}했습니다.`);
+    } catch {
+      setNotice("API 연결이 없어 화면 상태만 변경했습니다.");
+    }
     setChannels((current) => current.map((channel) => selected.includes(channel.id) ? { ...channel, status, updated: "방금 전" } : channel));
-    setNotice(`${selected.length}개 채널을 ${status === "Running" ? "시작" : "중지"}했습니다.`);
   };
 
   const toggleSelected = (id: number) => setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
@@ -151,10 +178,10 @@ export function PoMonitor() {
               </section>
 
               <section className="metrics-grid">
-                <MetricCard label="전체 채널" value="248" delta="● 242 정상" tone="green" bars={[32, 45, 38, 56, 62, 58, 76, 68, 82, 72, 88, 78]} />
-                <MetricCard label="오늘 메시지" value="18,429" delta="↑ 12.4%" tone="blue" bars={[30, 48, 42, 60, 52, 72, 64, 78, 68, 84, 76, 92]} />
-                <MetricCard label="오류 메시지" value="27" delta="↓ 8.2%" tone="red" bars={[72, 66, 78, 58, 62, 48, 55, 42, 48, 36, 40, 28]} />
-                <MetricCard label="평균 응답시간" value="124ms" delta="-18ms" tone="purple" bars={[64, 62, 70, 58, 52, 56, 48, 45, 42, 36, 38, 30]} />
+                <MetricCard label="전체 채널" value={metrics.total.toLocaleString()} delta={`● ${metrics.running} 정상`} tone="green" bars={[32, 45, 38, 56, 62, 58, 76, 68, 82, 72, 88, 78]} />
+                <MetricCard label="오늘 메시지" value={metrics.messages.toLocaleString()} delta="↑ 12.4%" tone="blue" bars={[30, 48, 42, 60, 52, 72, 64, 78, 68, 84, 76, 92]} />
+                <MetricCard label="오류 메시지" value={metrics.errors.toLocaleString()} delta="↓ 8.2%" tone="red" bars={[72, 66, 78, 58, 62, 48, 55, 42, 48, 36, 40, 28]} />
+                <MetricCard label="평균 응답시간" value={`${metrics.latency}ms`} delta="-18ms" tone="purple" bars={[64, 62, 70, 58, 52, 56, 48, 45, 42, 36, 38, 30]} />
               </section>
 
               <section className="dashboard-grid">
@@ -202,12 +229,79 @@ export function PoMonitor() {
               <div className="data-table"><table><thead><tr><th><input type="checkbox" aria-label="전체 선택" checked={selected.length === channels.length} onChange={() => setSelected(selected.length === channels.length ? [] : channels.map((channel) => channel.id))} /></th><th>채널</th><th>SID</th><th>방향</th><th>상태</th><th>응답</th><th>업데이트</th><th /></tr></thead><tbody>{filteredChannels.map((channel) => <tr key={channel.id}><td><input type="checkbox" aria-label={`${channel.channel} 선택`} checked={selected.includes(channel.id)} onChange={() => toggleSelected(channel.id)} /></td><td><div className="table-channel"><span>⇄</span><div><b>{channel.channel}</b><small>{channel.component}</small></div></div></td><td><span className="sid-tag">{channel.system}</span></td><td>{channel.direction}</td><td><StatusPill status={channel.status} /></td><td>{channel.latency}</td><td>{channel.updated}</td><td><button className="more">•••</button></td></tr>)}</tbody></table></div>
               <div className="selection-bar"><span><b>{selected.length}</b>개 채널 선택됨</span><p>{notice}</p><button onClick={() => setSelected([])}>선택 해제</button></div>
             </section>
+          ) : view === "hrd" ? (
+            <HrdView setNotice={setNotice} />
           ) : (
             <FeatureView view={view} setNotice={setNotice} />
           )}
         </div>
       </section>
     </main>
+  );
+}
+
+type HrdRow = {
+  if_id: string;
+  dist_if_id: string;
+  table_name: string;
+  batch_tm: string | null;
+  company_cd: string[];
+  dist_cnt: number;
+  match_type: string;
+  sid: string;
+};
+
+const fallbackHrdRows: HrdRow[] = [
+  { if_id: "HRD00409", dist_if_id: "JDBC4_Receiver_DIST_HRD00409", table_name: "MDM_IF_FA", batch_tm: "02:00", company_cd: ["1000", "2000", "3000"], dist_cnt: 2, match_type: "EXTERNAL", sid: "PMP" },
+  { if_id: "HRD00510", dist_if_id: "JDBC4_Receiver_DIST_HRD00510", table_name: "EMPLOYEE_IF", batch_tm: "03:30", company_cd: ["1000"], dist_cnt: 1, match_type: "INTERNAL", sid: "PMP" },
+];
+
+function HrdView({ setNotice }: { setNotice: (value: string) => void }) {
+  const [rows, setRows] = useState(fallbackHrdRows);
+  const [search, setSearch] = useState("");
+  const [companies, setCompanies] = useState("");
+  const [table, setTable] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const queryString = () => {
+    const params = new URLSearchParams({ sid: "PMP" });
+    if (search) params.set("search_ifid", search);
+    companies.split(",").map((value) => value.trim()).filter(Boolean).forEach((value) => params.append("company_codes", value));
+    if (table) params.append("table_names", table.trim());
+    return params.toString();
+  };
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const result = await fetchJson<{ data: HrdRow[] }>(`/api/sap-po/hrd-interfaces?${queryString()}`);
+      setRows(result.data);
+      setNotice(`HRD 인터페이스 ${result.data.length}건을 조회했습니다.`);
+    } catch {
+      const filtered = fallbackHrdRows.filter((row) => (!search || `${row.if_id} ${row.dist_if_id}`.toLowerCase().includes(search.toLowerCase())) && (!table || row.table_name.toLowerCase() === table.toLowerCase()));
+      setRows(filtered);
+      setNotice("API 연결이 없어 데모 데이터에서 조회했습니다.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const sendTest = async (row: HrdRow) => {
+    try {
+      await fetchJson("/api/sap-po/send-test-message", { method: "POST", body: JSON.stringify({ if_id: row.if_id, server: "http://sap-po.internal", sid: row.sid }) });
+      setNotice(`${row.if_id} 테스트 메시지를 전송했습니다.`);
+    } catch {
+      setNotice(`${row.if_id} 테스트 전송을 데모로 완료했습니다.`);
+    }
+  };
+
+  return (
+    <section className="workspace-view">
+      <div className="view-head"><div><span className="eyebrow">HRD INTERFACE CATALOG</span><h2>HRD 인터페이스</h2><p>SAP PO SQL 파싱, 법인코드 Set 비교, HANA 스케줄을 결합해 조회합니다.</p></div><div className="view-actions"><a className="secondary link-button" href={apiUrl(`/api/sap-po/hrd-interfaces/excel?${queryString()}`)}>↓ 엑셀 다운로드</a><button className="primary" onClick={load}>{loading ? "조회 중…" : "⌕ 조회"}</button></div></div>
+      <div className="hrd-filters"><label><span>I/F ID</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="HRD00409" /></label><label><span>법인코드</span><input value={companies} onChange={(event) => setCompanies(event.target.value)} placeholder="1000,2000,3000" /></label><label><span>테이블명</span><input value={table} onChange={(event) => setTable(event.target.value)} placeholder="MDM_IF_FA" /></label></div>
+      <div className="data-table"><table><thead><tr><th>I/F ID</th><th>DIST 채널</th><th>테이블</th><th>법인코드</th><th>배치</th><th>하위 I/F</th><th>구분</th><th /></tr></thead><tbody>{rows.map((row) => <tr key={row.if_id}><td><b>{row.if_id}</b></td><td>{row.dist_if_id}</td><td><span className="sid-tag">{row.table_name}</span></td><td>{row.company_cd.join(", ")}</td><td>{row.batch_tm ?? "—"}</td><td>{row.dist_cnt}</td><td>{row.match_type}</td><td><button className="secondary" onClick={() => sendTest(row)}>테스트 전송</button></td></tr>)}</tbody></table></div>
+      <div className="selection-bar"><span><b>{rows.length}</b>개 인터페이스</span><p>SAP PO → SQL 필터 → HANA 스케줄 순서로 결합됩니다.</p></div>
+    </section>
   );
 }
 

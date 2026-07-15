@@ -1,6 +1,6 @@
 [project]
 name = "po-pulse-api"
-version = "0.1.0"
+version = "0.2.0"
 description = "SAP PO monitoring and operations API"
 requires-python = "==3.11.7"
 dependencies = [
@@ -8,7 +8,18 @@ dependencies = [
   "uvicorn[standard]>=0.34,<1.0",
   "pydantic-settings>=2.7,<3.0",
   "python-multipart>=0.0.20,<1.0",
+  "PyJWT>=2.10,<3.0",
+  "requests>=2.32,<3.0",
+  "zeep>=4.3,<5.0",
+  "openpyxl>=3.1,<4.0",
+  "APScheduler>=3.11,<4.0",
 ]
 
-[tool.uvicorn]
-factory = false
+[project.optional-dependencies]
+oracle = ["oracledb>=2.5,<4.0"]
+hana = ["hdbcli>=2.22,<3.0"]
+test = ["pytest>=8.3,<9.0", "httpx>=0.28,<1.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
