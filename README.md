@@ -105,3 +105,13 @@ npm run export:offline
 ```
 
 Windows와 Python 3.11.7의 비트 수가 외부망과 내부망에서 같아야 wheels와 `node_modules`를 그대로 사용할 수 있습니다.
+
+## 사내 LLM 인수인계 문서
+
+내부망에서 개발자나 사내 LLM이 이어서 구현할 때는 [docs/README.md](./docs/README.md)부터 읽습니다.
+
+- 전체 설계와 현재 구현 상태: `docs/LLM_HANDOFF.md`
+- API별 파라미터와 응답 계약: `docs/API_REFERENCE.md`
+- 프론트 메뉴·API 연결·디자인 유지 규칙: `docs/FRONTEND_GUIDE.md`
+- 내부망 반입·설정·운영 체크리스트: `docs/INTERNAL_NETWORK_RUNBOOK.md`
+- 영상에서 옮긴 원본 v6.0 명세: `docs/reference/API_SPEC_V6_VIDEO_TRANSCRIPTION.md`

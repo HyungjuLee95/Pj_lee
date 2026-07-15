@@ -25,7 +25,7 @@ New-Item -ItemType Directory -Path $stage -Force | Out-Null
 Write-Host "[2/5] Copy application"
 $copyItems = @(
     ".python-version", ".env.example", "package.json", "package-lock.json",
-    "README.md", "backend", "frontend", "scripts", "start-all.bat",
+    "README.md", "docs", "backend", "frontend", "scripts", "start-all.bat",
     "start-backend.bat", "start-frontend.bat", "install-offline.bat"
 )
 foreach ($item in $copyItems) {
