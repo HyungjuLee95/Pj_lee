@@ -6,6 +6,15 @@ export const navGroups: {
 }[] = [
   { label: "MONITOR", items: [{ id: "overview", label: "통합 현황", icon: "⌁" }] },
   {
+    label: "NEW MONITORING",
+    items: [
+      { id: "system-dashboard", label: "시스템·모듈 현황", icon: "▦" },
+      { id: "performance-analysis", label: "성능·트랜잭션", icon: "⌁" },
+      { id: "incident-history", label: "위험 메시지 이력", icon: "!" },
+      { id: "collector-status", label: "수집기 상태", icon: "↻" },
+    ],
+  },
+  {
     label: "SAP PO",
     items: [
       { id: "channels", label: "채널 모니터", icon: "◫", badge: "24" },
@@ -16,6 +25,8 @@ export const navGroups: {
   {
     label: "INTERFACE",
     items: [
+      { id: "namespace-inventory", label: "시스템 I/F 현황", icon: "⌘" },
+      { id: "system-topology", label: "시스템 연결 관계", icon: "⌬" },
       { id: "hrd", label: "HRD 인터페이스", icon: "⌗" },
       { id: "audit", label: "Audit 로그", icon: "≡" },
       { id: "oracle", label: "Oracle 동기화", icon: "◉" },

@@ -9,6 +9,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
+from app.NEW_Features_20260716.bootstrap import init_new_features
+from app.NEW_Features_20260716.router import router as new_features_router
 from app.database import init_database
 from app.routers import auth, monitoring, oracle, sap_po, workspaces
 
@@ -16,6 +18,7 @@ from app.routers import auth, monitoring, oracle, sap_po, workspaces
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_database()
+    init_new_features()
     scheduler = None
     if settings.enable_scheduler:
         from app.scheduler import build_scheduler
@@ -46,6 +49,7 @@ app.include_router(monitoring.router)
 app.include_router(sap_po.router)
 app.include_router(oracle.router)
 app.include_router(workspaces.router)
+app.include_router(new_features_router)
 
 
 @app.get("/health", tags=["System"])

@@ -9,9 +9,10 @@ import { HrdView } from "./views/HrdView";
 import { navGroups } from "../config/navigation";
 import { activity, initialChannels } from "../data/demoData";
 import type { Channel, View } from "../types/monitor";
+import { NewFeatureRouter, newFeatureViews } from "../NEW_Features_20260716/NewFeatureRouter";
 
 export function PoMonitor() {
-  const [view, setView] = useState<View>("overview");
+  const [view, setView] = useState<View>("system-dashboard");
   const [channels, setChannels] = useState(initialChannels);
   const [selected, setSelected] = useState<number[]>([3]);
   const [query, setQuery] = useState("");
@@ -155,6 +156,8 @@ export function PoMonitor() {
               <div className="data-table"><table><thead><tr><th><input type="checkbox" aria-label="전체 선택" checked={selected.length === channels.length} onChange={() => setSelected(selected.length === channels.length ? [] : channels.map((channel) => channel.id))} /></th><th>채널</th><th>SID</th><th>방향</th><th>상태</th><th>응답</th><th>업데이트</th><th /></tr></thead><tbody>{filteredChannels.map((channel) => <tr key={channel.id}><td><input type="checkbox" aria-label={`${channel.channel} 선택`} checked={selected.includes(channel.id)} onChange={() => toggleSelected(channel.id)} /></td><td><div className="table-channel"><span>⇄</span><div><b>{channel.channel}</b><small>{channel.component}</small></div></div></td><td><span className="sid-tag">{channel.system}</span></td><td>{channel.direction}</td><td><StatusPill status={channel.status} /></td><td>{channel.latency}</td><td>{channel.updated}</td><td><button className="more">•••</button></td></tr>)}</tbody></table></div>
               <div className="selection-bar"><span><b>{selected.length}</b>개 채널 선택됨</span><p>{notice}</p><button onClick={() => setSelected([])}>선택 해제</button></div>
             </section>
+          ) : newFeatureViews.includes(view) ? (
+            <NewFeatureRouter view={view} setNotice={setNotice} />
           ) : view === "hrd" ? (
             <HrdView setNotice={setNotice} />
           ) : (

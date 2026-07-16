@@ -7,7 +7,13 @@ export type View =
   | "audit"
   | "oracle"
   | "workspace"
-  | "settings";
+  | "settings"
+  | "system-dashboard"
+  | "namespace-inventory"
+  | "system-topology"
+  | "performance-analysis"
+  | "incident-history"
+  | "collector-status";
 
 export type Channel = {
   id: number;

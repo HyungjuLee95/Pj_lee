@@ -38,6 +38,16 @@ class Settings(BaseSettings):
     user_sync_minutes: int = 60
     backup_hour: int = 0
 
+    # 2026-07-16 신규 메시지 수집기. 기본은 꺼져 있으며 수동 API로 먼저 검증한다.
+    new_collector_scheduler_enabled: bool = False
+    new_collector_window_minutes: int = 5
+    new_collector_overlap_minutes: int = 1
+    new_collector_page_size: int = 100
+    new_collector_min_split_seconds: int = 30
+    new_message_retention_hours: int = 48
+    new_long_running_minutes: int = 30
+    new_collector_sids_raw: str = "POP,PMP,PEP,PDP"
+
     @property
     def cors_origins(self) -> list[str]:
         return [value.strip() for value in self.cors_origins_raw.split(",") if value.strip()]
@@ -46,6 +56,10 @@ class Settings(BaseSettings):
     def sap_po_server_map(self) -> dict[str, str]:
         value = json.loads(self.sap_po_server_map_json or "{}")
         return {str(key).upper(): str(host) for key, host in value.items()}
+
+    @property
+    def new_collector_sids(self) -> list[str]:
+        return [value.strip().upper() for value in self.new_collector_sids_raw.split(",") if value.strip()]
 
 
 @lru_cache
