@@ -155,6 +155,8 @@ React 화면
 
 ## 8. 권장 후속 작업 순서
 
+SAP PO Directory, CPA Cache, Runtime Channel, Adapter Message Monitoring의 확장 경계와 사내망 구현 순서는 `docs/SAP_PO_EXTENSION_ROADMAP.md`를 먼저 확인한다. CPA Cache는 읽기 전용 Runtime 구성 비교에 사용하며, 패스워드·Payload 원문을 UI/API/로그/일반 DB에 노출하지 않는다.
+
 1. 실제 SAP PO SID별 host/WSDL/operation 목록 확정
 2. 사용자 DB 인증과 전 보호 API JWT 적용
 3. 채널 Inventory/상세/제어 실연동

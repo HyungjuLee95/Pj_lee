@@ -6,10 +6,11 @@
 
 1. [LLM_HANDOFF.md](./LLM_HANDOFF.md) — 현재 상태, 설계 원칙, 구현 경계, 작업 우선순위
 2. [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md) — 실제 폴더 트리, 원본 파일 대응, 사내 코드 삽입 위치
-3. [API_REFERENCE.md](./API_REFERENCE.md) — 모든 HTTP API의 파라미터, 응답, 호출 서비스
-4. [FRONTEND_GUIDE.md](./FRONTEND_GUIDE.md) — 화면 구조, 메뉴, API 연결, 디자인 유지 규칙
-5. [INTERNAL_NETWORK_RUNBOOK.md](./INTERNAL_NETWORK_RUNBOOK.md) — 내부망 반입, 환경 설정, 실행, 검증
-6. [reference/API_SPEC_V6_VIDEO_TRANSCRIPTION.md](./reference/API_SPEC_V6_VIDEO_TRANSCRIPTION.md) — 원본 영상에서 옮긴 v6.0 명세
+3. [SAP_PO_EXTENSION_ROADMAP.md](./SAP_PO_EXTENSION_ROADMAP.md) — SAP PO API 기반의 추가 기능, 실연동 순서, 보안 경계
+4. [API_REFERENCE.md](./API_REFERENCE.md) — 모든 HTTP API의 파라미터, 응답, 호출 서비스
+5. [FRONTEND_GUIDE.md](./FRONTEND_GUIDE.md) — 화면 구조, 메뉴, API 연결, 디자인 유지 규칙
+6. [INTERNAL_NETWORK_RUNBOOK.md](./INTERNAL_NETWORK_RUNBOOK.md) — 내부망 반입, 환경 설정, 실행, 검증
+7. [reference/API_SPEC_V6_VIDEO_TRANSCRIPTION.md](./reference/API_SPEC_V6_VIDEO_TRANSCRIPTION.md) — 원본 영상에서 옮긴 v6.0 명세
 
 ## 문서 우선순위
 
